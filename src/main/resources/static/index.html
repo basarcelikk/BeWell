@@ -2,84 +2,305 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>BeWell</title>
+
+    <style>
+        #check-in-form fieldset {
+            border: 0;
+            padding: 0;
+            margin: 0;
+        }
+
+        #check-in-form legend {
+        padding: 0;
+
+        #progress-chart {
+    list-style: none;
+    padding: 0;
+}
+
+#progress-chart li {
+    margin-bottom: 0.75rem;
+}
+
+.progress-track {
+    max-width: 360px;
+    height: 10px;
+    margin-top: 4px;
+    background: #e5e7eb;
+}
+
+.progress-bar {
+    height: 100%;
+    background: #2563eb;
+}
+
+        
+    </style>
+
 </head>
 <body>
     <h1>BeWell</h1>
 
-    <button id="log-steps" type="button">Log steps</button>
+    <button id="log-check-in" type="button">Log daily check-in</button>
 
-    <form id="steps-form" action="/api/steps" method="post" hidden>
-        <label for="date">Date</label>
-        <input id="date" name="date" type="date" required>
+    <form id="check-in-form" action="/api/check-ins" method="post" hidden>
+        <p>Choose a date and enter at least one measurement.</p>
 
-        <label for="steps">Steps</label>
-        <input id="steps" name="steps" type="number" min="0" required>
+        <p><label>Date <input name="date" type="date" required></label></p>
+        <p><label>Steps <input name="steps" type="number" min="0"></label></p>
 
-        <button type="submit">Save</button>
+        <fieldset>
+            <legend>Sleep</legend>
+            <label>Hours <input name="sleepHours" type="number" min="0" max="24"></label>
+            <label>Minutes <input name="sleepMinutesPart" type="number" min="0" max="59"></label>
+        </fieldset>
+
+        <p>
+            <label>Water (fl oz)
+                <input name="waterOz" type="number" min="0" step="0.01">
+            </label>
+        </p>
+        <p>
+            <label>Weight (lb)
+                <input name="weightLb" type="number" min="0.01" step="0.01">
+            </label>
+        </p>
+        <p>
+            <label>Resting heart rate (bpm)
+                <input name="restingBpm" type="number" min="1">
+            </label>
+        </p>
+
+        <button id="save-check-in" type="submit">Save</button>
+        <button id="cancel-check-in" type="button">Cancel</button>
     </form>
-    <p id="save-status" aria-live="polite"></p>
 
-    <h2>Step history</h2>
+    <p id="save-status" aria-live="polite"></p>
+    <section>
+    <h2>Progress</h2>
+    <label for="chart-metric">Measurement</label>
+    <select id="chart-metric">
+        <option value="steps">Steps</option>
+        <option value="sleepMinutes">Sleep</option>
+        <option value="waterMl">Water</option>
+        <option value="weightLb">Weight</option>
+        <option value="restingBpm">Resting heart rate</option>
+    </select>
+    <p id="progress-status" aria-live="polite"></p>
+    <ul id="progress-chart"></ul>
+</section>
+    <h2>Check-in history</h2>
     <p id="history-status" aria-live="polite"></p>
-    <ul id="step-history"></ul>
+    <ul id="check-in-history"></ul>
 
     <script>
-        const form = document.getElementById("steps-form");
-        const logSteps = document.getElementById("log-steps");
+        const mlPerFluidOunce = 29.5735295625;
+        const form = document.getElementById("check-in-form");
+        const fields = form.elements;
+        const logButton = document.getElementById("log-check-in");
+        const saveButton = document.getElementById("save-check-in");
+        const cancelButton = document.getElementById("cancel-check-in");
         const saveStatus = document.getElementById("save-status");
         const historyStatus = document.getElementById("history-status");
-        const history = document.getElementById("step-history");
+        const historyList = document.getElementById("check-in-history");
 
+        function openForm(record = {}) {
+            form.reset();
+            fields.date.value = record.date ?? "";
+            fields.date.readOnly = Boolean(record.date);
+            fields.steps.value = record.steps ?? "";
+            fields.weightLb.value = record.weightLb ?? "";
+            fields.restingBpm.value = record.restingBpm ?? "";
+
+            if (record.sleepMinutes != null) {
+                fields.sleepHours.value = Math.floor(record.sleepMinutes / 60);
+                fields.sleepMinutesPart.value = record.sleepMinutes % 60;
+            }
+
+            if (record.waterMl != null) {
+                fields.waterOz.value = (record.waterMl / mlPerFluidOunce).toFixed(2);
+            }
+
+            saveStatus.textContent = "";
+            form.hidden = false;
+            logButton.hidden = true;
+
+            const firstField = record.date ? fields.steps : fields.date;
+            firstField.focus();
+        }
+
+        function closeForm() {
+            form.hidden = true;
+            logButton.hidden = false;
+            logButton.focus();
+        }
+
+        function formatMeasurement(value, unit) {
+            return value == null ? "—" : `${value.toLocaleString("en-US")} ${unit}`;
+        }
+
+        function formatSleep(totalMinutes) {
+            if (totalMinutes == null) {
+                return "—";
+            }
+
+            const hours = Math.floor(totalMinutes / 60);
+            const minutes = totalMinutes % 60;
+            return `${hours} hr ${minutes} min`;
+        }
+
+        function formatWater(ml) {
+            if (ml == null) {
+                return "—";
+            }
+
+            const ounces = ml / mlPerFluidOunce;
+            return `${ounces.toLocaleString("en-US", { maximumFractionDigits: 1 })} fl oz`;
+        }
+              const metricSelect = document.getElementById("chart-metric");
+const progressStatus = document.getElementById("progress-status");
+const progressChart = document.getElementById("progress-chart");
+let progressRecords = [];
+
+function drawProgress() {
+    const metric = metricSelect.value;
+    const records = progressRecords.filter(record => record[metric] != null);
+
+    progressChart.replaceChildren();
+    progressStatus.textContent = records.length ? "" : "No records for this measurement yet.";
+
+    const maxValue = records.reduce(
+        (max, record) => Math.max(max, record[metric]), 1
+    );
+    const units = { steps: "steps", weightLb: "lb", restingBpm: "bpm" };
+
+    for (const record of records) {
+        const value = record[metric];
+        let label;
+
+        if (metric === "sleepMinutes") {
+            label = formatSleep(value);
+        } else if (metric === "waterMl") {
+            label = formatWater(value);
+        } else {
+            label = formatMeasurement(value, units[metric]);
+        }
+
+        const item = document.createElement("li");
+        item.textContent = `${record.date} · ${label}`;
+
+        const track = document.createElement("div");
+        track.className = "progress-track";
+        track.setAttribute("aria-hidden", "true");
+
+        const bar = document.createElement("div");
+        bar.className = "progress-bar";
+        bar.style.width = `${value / maxValue * 100}%`;
+
+        track.append(bar);
+        item.append(track);
+        progressChart.append(item);
+    }
+}
+
+metricSelect.addEventListener("change", drawProgress);
         async function loadHistory() {
             try {
-                const response = await fetch("/api/steps");
+                const response = await fetch("/api/check-ins");
                 if (!response.ok) {
                     throw new Error("History request failed");
                 }
 
                 const records = await response.json();
-                const dates = Object.keys(records).sort().reverse();
+                progressRecords = [...records].reverse();
+                drawProgress();
+                historyList.replaceChildren();
+                historyStatus.textContent = records.length ? "" : "No check-ins yet.";
 
-                history.replaceChildren();
-                historyStatus.textContent = dates.length ? "" : "No steps logged yet.";
-
-                for (const date of dates) {
+                for (const record of records) {
                     const item = document.createElement("li");
-                    item.textContent = `${date} · ${records[date].toLocaleString("en-US")} steps`;
-                    history.append(item);
+                    item.textContent = [
+                        record.date,
+                        `Steps: ${formatMeasurement(record.steps, "steps")}`,
+                        `Sleep: ${formatSleep(record.sleepMinutes)}`,
+                        `Water: ${formatWater(record.waterMl)}`,
+                        `Weight: ${formatMeasurement(record.weightLb, "lb")}`,
+                        `Resting heart rate: ${formatMeasurement(record.restingBpm, "bpm")}`
+                    ].join(" · ");
+
+                    const editButton = document.createElement("button");
+                    editButton.type = "button";
+                    editButton.textContent = "Edit";
+                    editButton.setAttribute("aria-label", `Edit check-in for ${record.date}`);
+                    editButton.addEventListener("click", () => openForm(record));
+
+                    item.append(" ", editButton);
+                    historyList.append(item);
                 }
             } catch {
-                historyStatus.textContent = "Could not load step history.";
+                historyStatus.textContent = "Could not load check-in history.";
             }
         }
 
-        logSteps.addEventListener("click", () => {
-            form.hidden = false;
-            logSteps.hidden = true;
-            form.elements.date.focus();
-        });
+        logButton.addEventListener("click", () => openForm());
+        cancelButton.addEventListener("click", closeForm);
 
         form.addEventListener("submit", async (event) => {
             event.preventDefault();
 
-            try {
-                const response = await fetch(form.action, {
-                    method: "POST",
-                    body: new URLSearchParams(new FormData(form))
-                });
+            const body = new URLSearchParams();
 
+            for (const name of ["steps", "weightLb", "restingBpm"]) {
+                if (fields[name].value !== "") {
+                    body.set(name, fields[name].value);
+                }
+            }
+
+            const hours = fields.sleepHours.value;
+            const minutes = fields.sleepMinutesPart.value;
+
+            if (hours !== "" || minutes !== "") {
+                const sleepMinutes = Number(hours) * 60 + Number(minutes);
+
+                if (sleepMinutes > 1440) {
+                    saveStatus.textContent = "Sleep cannot exceed 24 hours.";
+                    return;
+                }
+
+                body.set("sleepMinutes", String(sleepMinutes));
+            }
+
+            if (fields.waterOz.value !== "") {
+                const waterMl = Math.round(fields.waterOz.valueAsNumber * mlPerFluidOunce);
+                body.set("waterMl", String(waterMl));
+            }
+
+            if (body.size === 0) {
+                saveStatus.textContent = "Enter at least one measurement.";
+                return;
+            }
+
+            body.set("date", fields.date.value);
+            saveButton.disabled = true;
+            cancelButton.disabled = true;
+
+            try {
+                const response = await fetch(form.action, { method: "POST", body });
                 if (!response.ok) {
                     throw new Error("Save failed");
                 }
 
-                const data = await response.json();
-                saveStatus.textContent = `${data.steps} steps saved.`;
-                form.hidden = true;
-                logSteps.hidden = false;
+                const record = await response.json();
+                closeForm();
+                saveStatus.textContent = `Check-in saved for ${record.date}.`;
                 await loadHistory();
             } catch {
-                saveStatus.textContent = "Could not save your steps.";
+                saveStatus.textContent = "Could not save your check-in.";
+            } finally {
+                saveButton.disabled = false;
+                cancelButton.disabled = false;
             }
         });
 
