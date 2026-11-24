@@ -13,30 +13,29 @@
         }
 
         #check-in-form legend {
-        padding: 0;
+            padding: 0;
+        }
 
         #progress-chart {
-    list-style: none;
-    padding: 0;
-}
+            list-style: none;
+            padding: 0;
+        }
 
-#progress-chart li {
-    margin-bottom: 0.75rem;
-}
+        #progress-chart li {
+            margin-bottom: 0.75rem;
+        }
 
-.progress-track {
-    max-width: 360px;
-    height: 10px;
-    margin-top: 4px;
-    background: #e5e7eb;
-}
+        .progress-track {
+            max-width: 360px;
+            height: 10px;
+            margin-top: 4px;
+            background: #e5e7eb;
+        }
 
-.progress-bar {
-    height: 100%;
-    background: #2563eb;
-}
-
-        
+        .progress-bar {
+            height: 100%;
+            background: #2563eb;
+        }
     </style>
 
 </head>
@@ -79,18 +78,23 @@
 
     <p id="save-status" aria-live="polite"></p>
     <section>
-    <h2>Progress</h2>
-    <label for="chart-metric">Measurement</label>
-    <select id="chart-metric">
-        <option value="steps">Steps</option>
-        <option value="sleepMinutes">Sleep</option>
-        <option value="waterMl">Water</option>
-        <option value="weightLb">Weight</option>
-        <option value="restingBpm">Resting heart rate</option>
-    </select>
-    <p id="progress-status" aria-live="polite"></p>
-    <ul id="progress-chart"></ul>
-</section>
+        <h2>Progress</h2>
+        <label for="chart-metric">Measurement</label>
+        <select id="chart-metric">
+            <option value="steps">Steps</option>
+            <option value="sleepMinutes">Sleep</option>
+            <option value="waterMl">Water</option>
+            <option value="weightLb">Weight</option>
+            <option value="restingBpm">Resting heart rate</option>
+        </select>
+        <p id="progress-status" aria-live="polite"></p>
+        <ul id="progress-chart"></ul>
+    </section>
+    <section aria-labelledby="weekly-title">
+        <h2 id="weekly-title">Weekly report</h2>
+        <p id="weekly-status" aria-live="polite"></p>
+        <ul id="weekly-results"></ul>
+    </section>
     <h2>Check-in history</h2>
     <p id="history-status" aria-live="polite"></p>
     <ul id="check-in-history"></ul>
@@ -159,53 +163,54 @@
             const ounces = ml / mlPerFluidOunce;
             return `${ounces.toLocaleString("en-US", { maximumFractionDigits: 1 })} fl oz`;
         }
-              const metricSelect = document.getElementById("chart-metric");
-const progressStatus = document.getElementById("progress-status");
-const progressChart = document.getElementById("progress-chart");
-let progressRecords = [];
 
-function drawProgress() {
-    const metric = metricSelect.value;
-    const records = progressRecords.filter(record => record[metric] != null);
+        const metricSelect = document.getElementById("chart-metric");
+        const progressStatus = document.getElementById("progress-status");
+        const progressChart = document.getElementById("progress-chart");
+        let progressRecords = [];
 
-    progressChart.replaceChildren();
-    progressStatus.textContent = records.length ? "" : "No records for this measurement yet.";
+        function drawProgress() {
+            const metric = metricSelect.value;
+            const records = progressRecords.filter(record => record[metric] != null);
 
-    const maxValue = records.reduce(
-        (max, record) => Math.max(max, record[metric]), 1
-    );
-    const units = { steps: "steps", weightLb: "lb", restingBpm: "bpm" };
+            progressChart.replaceChildren();
+            progressStatus.textContent = records.length ? "" : "No records for this measurement yet.";
 
-    for (const record of records) {
-        const value = record[metric];
-        let label;
+            const maxValue = records.reduce(
+                (max, record) => Math.max(max, record[metric]), 1
+            );
+            const units = { steps: "steps", weightLb: "lb", restingBpm: "bpm" };
 
-        if (metric === "sleepMinutes") {
-            label = formatSleep(value);
-        } else if (metric === "waterMl") {
-            label = formatWater(value);
-        } else {
-            label = formatMeasurement(value, units[metric]);
+            for (const record of records) {
+                const value = record[metric];
+                let label;
+
+                if (metric === "sleepMinutes") {
+                    label = formatSleep(value);
+                } else if (metric === "waterMl") {
+                    label = formatWater(value);
+                } else {
+                    label = formatMeasurement(value, units[metric]);
+                }
+
+                const item = document.createElement("li");
+                item.textContent = `${record.date} · ${label}`;
+
+                const track = document.createElement("div");
+                track.className = "progress-track";
+                track.setAttribute("aria-hidden", "true");
+
+                const bar = document.createElement("div");
+                bar.className = "progress-bar";
+                bar.style.width = `${value / maxValue * 100}%`;
+
+                track.append(bar);
+                item.append(track);
+                progressChart.append(item);
+            }
         }
 
-        const item = document.createElement("li");
-        item.textContent = `${record.date} · ${label}`;
-
-        const track = document.createElement("div");
-        track.className = "progress-track";
-        track.setAttribute("aria-hidden", "true");
-
-        const bar = document.createElement("div");
-        bar.className = "progress-bar";
-        bar.style.width = `${value / maxValue * 100}%`;
-
-        track.append(bar);
-        item.append(track);
-        progressChart.append(item);
-    }
-}
-
-metricSelect.addEventListener("change", drawProgress);
+        metricSelect.addEventListener("change", drawProgress);
         async function loadHistory() {
             try {
                 const response = await fetch("/api/check-ins");
@@ -295,7 +300,7 @@ metricSelect.addEventListener("change", drawProgress);
                 const record = await response.json();
                 closeForm();
                 saveStatus.textContent = `Check-in saved for ${record.date}.`;
-                await loadHistory();
+                await Promise.all([loadHistory(), loadWeeklyReport()]);
             } catch {
                 saveStatus.textContent = "Could not save your check-in.";
             } finally {
@@ -304,7 +309,38 @@ metricSelect.addEventListener("change", drawProgress);
             }
         });
 
+        async function loadWeeklyReport() {
+            const status = document.getElementById("weekly-status");
+            const results = document.getElementById("weekly-results");
+            status.textContent = "Loading weekly report…";
+            try {
+                const response = await fetch("/api/reports/weekly");
+                if (!response.ok) {
+                    throw new Error("Report request failed");
+                }
+                const report = await response.json();
+                status.textContent = `This week: ${report.start} to ${report.end} · Last week: ${report.previousStart} to ${report.previousEnd}`;
+                results.replaceChildren();
+                for (const finding of report.findings) {
+                    const item = document.createElement("li");
+                    const summary = document.createElement("p");
+                    summary.textContent = finding.summary;
+                    item.append(summary);
+                    for (const evidence of finding.evidence) {
+                        const detail = document.createElement("small");
+                        const dates = evidence.dates.join(", ") || "No records";
+                        detail.textContent = `${evidence.period} (${evidence.dates.length}): ${dates}`;
+                        item.append(detail, document.createElement("br"));
+                    }
+                    results.append(item);
+                }
+            } catch {
+                results.replaceChildren();
+                status.textContent = "Could not load the weekly report.";
+            }
+        }
         loadHistory();
+        loadWeeklyReport();
     </script>
 </body>
 </html>
