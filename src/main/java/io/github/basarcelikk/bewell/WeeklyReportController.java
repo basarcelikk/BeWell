@@ -75,28 +75,31 @@ public class WeeklyReportController {
 
         List<Finding> findings = new ArrayList<>();
 
-        findings.add(compare("Average sleep", DailyCheckIn::sleepMinutes,
+        findings.add(compare("Average sleep", entry -> entry.sleepMinutes(),
                 WeeklyReportController::sleepDuration, current, previous));
 
-        findings.add(compare("Average daily steps", DailyCheckIn::steps,
+        findings.add(compare("Average daily steps", entry -> entry.steps(),
                 value -> String.format(Locale.US, "%,.0f steps", value),
                 current, previous));
 
-        findings.add(compare("Average daily water", DailyCheckIn::waterMl,
+        findings.add(compare("Average daily water", entry -> entry.waterMl(),
                 value -> String.format(Locale.US, "%.1f fl oz", value / ML_PER_FL_OZ),
                 current, previous));
 
-        findings.add(compare("Average weight", DailyCheckIn::weightLb,
+        findings.add(compare("Average weight", entry -> entry.weightLb(),
                 value -> String.format(Locale.US, "%.1f lb", value),
                 current, previous));
 
-        findings.add(compare("Average resting heart rate", DailyCheckIn::restingBpm,
+        findings.add(compare("Average resting heart rate", entry -> entry.restingBpm(),
                 value -> String.format(Locale.US, "%.1f bpm", value),
                 current, previous));
 
-        List<DailyCheckIn> stepDays = recorded(current, DailyCheckIn::steps);
+        List<DailyCheckIn> stepDays = recorded(current, entry -> entry.steps());
         List<DailyCheckIn> goalDays = stepDays.stream()
-                .filter(entry -> entry.steps() >= STEP_GOAL)
+                .filter(entry -> {
+                    Integer steps = entry.steps();
+                    return steps != null && steps >= STEP_GOAL;
+                })
                 .toList();
 
         String goal = String.format(Locale.US, "%,d steps", STEP_GOAL);
@@ -156,14 +159,16 @@ public class WeeklyReportController {
     }
 
     private static Evidence evidence(String period, List<DailyCheckIn> entries) {
-        return new Evidence(period, entries.stream().map(DailyCheckIn::date).toList());
+        return new Evidence(period, entries.stream().map(entry -> entry.date()).toList());
     }
 
     private static double average(
             List<DailyCheckIn> entries,
             Function<DailyCheckIn, ? extends Number> metric) {
         return entries.stream()
-                .mapToDouble(entry -> metric.apply(entry).doubleValue())
+                .map(metric)
+                .filter(value -> value != null)
+                .mapToDouble(value -> value.doubleValue())
                 .average()
                 .orElseThrow();
     }
