@@ -6,6 +6,8 @@ BeWell is a web app for tracking daily health metrics, visualizing trends, and c
 
 The live demo comes with sample data. Add your own check-in, see how it changes your weekly report, and click **Summarize this week** to generate an AI insight.
 
+![BeWell dashboard showing step trends and an AI-generated weekly summary](docs/bewell-dashboard.png)
+
 ## Features
 
 - Log and edit daily steps, sleep, water intake, weight, and resting heart rate.
