@@ -14,14 +14,22 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.beans.factory.annotation.Value;
 
 @RestController
 public class HelloController {
 
     private final JdbcClient jdbc;
+    private final boolean demoMode;
 
-    public HelloController(JdbcClient jdbc) {
+    public HelloController(JdbcClient jdbc, @Value("${bewell.demo-mode:false}") boolean demoMode) {
         this.jdbc = jdbc;
+        this.demoMode = demoMode;
+    }
+
+    @GetMapping("/api/config")
+    public Map<String, Boolean> config() {
+        return Map.of("demoMode", demoMode);
     }
 
     @GetMapping("/api/hello")
@@ -89,6 +97,11 @@ public class HelloController {
             @RequestParam(name = "waterMl", required = false) Integer waterMl,
             @RequestParam(name = "weightLb", required = false) BigDecimal weightLb,
             @RequestParam(name = "restingBpm", required = false) Integer restingBpm) {
+            if (demoMode) {
+               throw new ResponseStatusException(
+            HttpStatus.FORBIDDEN, "Demo check-ins are read-only.");     
+               }
+
         if (steps == null && sleepMinutes == null && waterMl == null
                 && weightLb == null && restingBpm == null) {
             throw new ResponseStatusException(

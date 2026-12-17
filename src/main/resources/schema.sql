@@ -9,3 +9,9 @@ ALTER TABLE step_entries
     ADD COLUMN IF NOT EXISTS water_ml INTEGER CHECK (water_ml >= 0),
     ADD COLUMN IF NOT EXISTS weight_lb NUMERIC CHECK (weight_lb > 0),
     ADD COLUMN IF NOT EXISTS resting_bpm INTEGER CHECK (resting_bpm > 0);
+
+CREATE TABLE IF NOT EXISTS ai_daily_usage (
+    usage_date DATE PRIMARY KEY,
+    request_count INTEGER NOT NULL
+);
+    

@@ -1,178 +1,452 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>BeWell</title>
 
     <style>
-        #check-in-form fieldset {
-            border: 0;
-            padding: 0;
+        :root {
+            color-scheme: light;
+            --ink: #16332c;
+            --muted: #536b62;
+            --page: #edf4ef;
+            --card: #fff;
+            --line: #d6e5dc;
+            --accent: #146753;
+            --accent-dark: #0b5140;
+            --tint: #eaf6ef;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        body {
             margin: 0;
+            background: var(--page);
+            color: var(--ink);
+            font: 16px/1.5 system-ui, sans-serif;
+        }
+
+        .dashboard {
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: clamp(16px, 4vw, 46px);
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            align-items: start;
+        }
+
+        .masthead,
+        .card {
+            min-width: 0;
+            padding: clamp(16px, 3vw, 26px);
+            border-radius: 18px;
+        }
+
+        .masthead {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            background: #103b30;
+            color: #fff;
+        }
+
+        .masthead h1 {
+            font-size: clamp(2rem, 5vw, 3rem);
+            margin: 0;
+        }
+
+        .masthead p {
+            margin: 4px 0 0;
+            color: #c4dfd2;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            box-shadow: 0 5px 18px rgb(22 51 44 / 5%);
+        }
+
+        .wide {
+            grid-column: 1 / -1;
+        }
+
+        h1,
+        h2,
+        h3 {
+            line-height: 1.2;
+            letter-spacing: -0.025em;
+        }
+
+        h2 {
+            font-size: 1.35rem;
+            margin: 0 0 12px;
+        }
+
+        h3 {
+            font-size: 1rem;
+            margin: 16px 0 4px;
+        }
+
+        p {
+            margin: 8px 0;
+        }
+
+        small,
+        .status,
+        #tracking-coverage {
+            color: var(--muted);
+        }
+
+        .status:empty,
+        #ai-summary-result:empty {
+            display: none;
+        }
+
+        #save-status {
+            margin: 0;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+            max-width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #a8c1b5;
+            border-radius: 8px;
+            background: var(--card);
+            color: var(--ink);
+        }
+
+        button,
+        summary {
+            cursor: pointer;
+        }
+
+        button {
+            font-weight: 600;
+        }
+
+        button:hover:not(:disabled) {
+            background: var(--tint);
+        }
+
+        button:disabled {
+            cursor: wait;
+            opacity: 0.65;
+        }
+
+        :focus-visible {
+            outline: 2px solid #267c68;
+            outline-offset: 3px;
+        }
+
+        .masthead button:focus-visible {
+            outline-color: #fff;
+        }
+
+        #save-check-in,
+        #generate-ai-summary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        #save-check-in:hover:not(:disabled),
+        #generate-ai-summary:hover:not(:disabled) {
+            background: var(--accent-dark);
+        }
+
+        #check-in-form fieldset {
+            min-width: 0;
+            margin: 0;
+            padding: 0;
+            border: 0;
         }
 
         #check-in-form legend {
             padding: 0;
-        }
-
-        #progress-chart {
-            list-style: none;
-            padding: 0;
-        }
-
-        #progress-chart li {
-            margin-bottom: 0.75rem;
-        }
-
-        .progress-track {
-            max-width: 100%;
-            height: 12px;
-            border-radius: 999px;
-            overflow: hidden;
-            margin-top: 4px;
-            background: #e5e7eb;
-        }
-
-        .progress-bar {
-            height: 100%;
-            background: #0f766e;
-        }
-
-        body {
-            max-width: 960px;
-            margin: 0 auto;
-            padding: 32px 20px 56px;
-            background: #f4f8f7;
-            color: #18312e;
-            font: 16px/1.55 system-ui, sans-serif;
-        }
-
-        h1 { margin: 0 0 16px; font-size: 2.5rem; }
-        h2 { margin-top: 0; }
-
-        button, input, select { font: inherit; }
-
-        button {
-            border: 1px solid #0f766e;
-            border-radius: 8px;
-            padding: 8px 14px;
-            background: #fff;
-            color: #0f5e57;
-            cursor: pointer;
-        }
-
-        #log-check-in, #save-check-in {
-            background: #0f766e;
-            color: #fff;
-        }
-
-        input, select {
-            box-sizing: border-box;
-            max-width: 100%;
-            border: 1px solid #90aaa6;
-            border-radius: 6px;
-            padding: 5px 8px;
-            background: #fff;
-            color: inherit;
-        }
-
-        body > section, #check-in-form, #check-in-history {
-            box-sizing: border-box;
-            margin: 20px 0;
-            padding: clamp(14px, 3vw, 22px);
-            border: 1px solid #d4e3e0;
-            border-radius: 14px;
-            background: #fff;
+            font-weight: 600;
         }
 
         #check-in-form fieldset label {
             display: inline-block;
-            margin: 4px 12px 4px 0;
+            margin: 5px 8px 0 0;
         }
 
-        #weekly-results, #check-in-history { list-style: none; }
-        #weekly-results { padding: 0; margin: 0; }
+        #check-in-form fieldset input {
+            width: 5rem;
+        }
 
-        #weekly-results li + li,
-        #check-in-history li + li {
-            border-top: 1px solid #d4e3e0;
-            margin-top: 12px;
+        #progress-chart,
+        #weekly-results,
+        #check-in-history {
+            list-style: none;
+            padding: 0;
+            margin: 14px 0 0;
+        }
+
+        #progress-chart {
+            max-height: 22rem;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        #progress-chart li {
+            margin: 0 0 12px;
+            font-size: 0.92rem;
+        }
+
+        .progress-track {
+            height: 9px;
+            margin-top: 4px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #e3eee8;
+        }
+
+        .progress-bar {
+            height: 100%;
+            border-radius: inherit;
+            background: var(--accent);
+        }
+
+        #weekly-results li+li,
+        #check-in-history li+li {
+            border-top: 1px solid var(--line);
             padding-top: 12px;
+            margin-top: 12px;
         }
 
-        #weekly-results li p { margin: 0 0 4px; font-weight: 600; }
-        #weekly-results small { color: #48635f; }
-        #check-in-history button { margin: 6px 0 0 8px; }
+        #weekly-results li p {
+            margin: 0 0 4px;
+            font-weight: 600;
+        }
+
+        #weekly-results small {
+            overflow-wrap: anywhere;
+        }
+
+        #check-in-history button {
+            margin: 4px 0 0 6px;
+            padding: 4px 10px;
+        }
+
+        .ai-insights {
+            background: var(--tint);
+        }
+
+        .ai-insights details {
+            margin-top: 14px;
+        }
+
+        .ai-insights summary {
+            font-weight: 600;
+        }
+
+        #ai-summary-result {
+            padding: 12px;
+            border-left: 3px solid var(--accent);
+            border-radius: 6px;
+            background: var(--card);
+        }
+
+        @media (max-width: 760px) {
+            .dashboard {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
     </style>
 </head>
+
 <body>
-    <h1>BeWell</h1>
+    <main class="dashboard">
+        <header class="masthead wide">
+            <div>
+                <h1>BeWell</h1>
+                <p>Personal health tracker</p>
+            </div>
+            <button id="log-check-in" type="button">Log daily check-in</button>
+        </header>
 
-    <button id="log-check-in" type="button">Log daily check-in</button>
+        <form id="check-in-form" class="card wide" action="/api/check-ins" method="post" hidden>
+            <p>Choose a date and enter at least one measurement.</p>
 
-    <form id="check-in-form" action="/api/check-ins" method="post" hidden>
-        <p>Choose a date and enter at least one measurement.</p>
+            <p><label>Date <input name="date" type="date" required></label></p>
+            <p><label>Steps <input name="steps" type="number" min="0"></label></p>
 
-        <p><label>Date <input name="date" type="date" required></label></p>
-        <p><label>Steps <input name="steps" type="number" min="0"></label></p>
+            <fieldset>
+                <legend>Sleep</legend>
+                <label>Hours <input name="sleepHours" type="number" min="0" max="24"></label>
+                <label>Minutes <input name="sleepMinutesPart" type="number" min="0" max="59"></label>
+            </fieldset>
 
-        <fieldset>
-            <legend>Sleep</legend>
-            <label>Hours <input name="sleepHours" type="number" min="0" max="24"></label>
-            <label>Minutes <input name="sleepMinutesPart" type="number" min="0" max="59"></label>
-        </fieldset>
+            <p>
+                <label>Water (fl oz)
+                    <input name="waterOz" type="number" min="0" step="0.01">
+                </label>
+            </p>
+            <p>
+                <label>Weight (lb)
+                    <input name="weightLb" type="number" min="0.01" step="0.01">
+                </label>
+            </p>
+            <p>
+                <label>Resting heart rate (bpm)
+                    <input name="restingBpm" type="number" min="1">
+                </label>
+            </p>
 
-        <p>
-            <label>Water (fl oz)
-                <input name="waterOz" type="number" min="0" step="0.01">
-            </label>
-        </p>
-        <p>
-            <label>Weight (lb)
-                <input name="weightLb" type="number" min="0.01" step="0.01">
-            </label>
-        </p>
-        <p>
-            <label>Resting heart rate (bpm)
-                <input name="restingBpm" type="number" min="1">
-            </label>
-        </p>
+            <button id="save-check-in" type="submit">Save</button>
+            <button id="cancel-check-in" type="button">Cancel</button>
+        </form>
 
-        <button id="save-check-in" type="submit">Save</button>
-        <button id="cancel-check-in" type="button">Cancel</button>
-    </form>
+        <p id="save-status" class="status wide" aria-live="polite"></p>
 
-    <p id="save-status" aria-live="polite"></p>
-    <section>
-        <h2>Progress</h2>
-        <label for="chart-metric">Measurement</label>
-        <select id="chart-metric">
-            <option value="steps">Steps</option>
-            <option value="sleepMinutes">Sleep</option>
-            <option value="waterMl">Water</option>
-            <option value="weightLb">Weight</option>
-            <option value="restingBpm">Resting heart rate</option>
-        </select>
-        <p id="progress-status" aria-live="polite"></p>
-        <ul id="progress-chart"></ul>
-    </section>
+        <section class="card" aria-labelledby="progress-title">
+            <h2 id="progress-title">Progress</h2>
+            <label for="chart-metric">Measurement</label>
+            <select id="chart-metric">
+                <option value="steps">Steps</option>
+                <option value="sleepMinutes">Sleep</option>
+                <option value="waterMl">Water</option>
+                <option value="weightLb">Weight</option>
+                <option value="restingBpm">Resting heart rate</option>
+            </select>
+            <p id="progress-status" class="status" aria-live="polite"></p>
+            <ul id="progress-chart" tabindex="0" aria-label="Measurement history"></ul>
+        </section>
 
-    <section aria-labelledby="weekly-title">
-        <h2 id="weekly-title">Weekly report</h2>
-        <p id="weekly-status" aria-live="polite"></p>
-        <ul id="weekly-results"></ul>
-    </section>
+        <section class="card ai-insights" aria-labelledby="insights-title">
+            <h2 id="insights-title">Weekly AI Insights</h2>
 
-    <h2>Check-in history</h2>
-    <p id="history-status" aria-live="polite"></p>
-    <ul id="check-in-history"></ul>
+            <h3>What changed this week?</h3>
+            <button id="generate-ai-summary" type="button">Summarize this week</button>
+            <p id="ai-summary-result" aria-live="polite"></p>
+
+            <h3>Tracking tip</h3>
+            <p id="tracking-coverage"></p>
+            <p id="tracking-tip"></p>
+
+            <details>
+                <summary>What could I ask my doctor?</summary>
+                <ul>
+                    <li>Which of these measurements would be useful to bring to my next visit?</li>
+                    <li>How often should I record them so we can discuss changes over time?</li>
+                </ul>
+            </details>
+        </section>
+
+        <section class="card wide" aria-labelledby="weekly-title">
+            <h2 id="weekly-title">Weekly report</h2>
+            <p id="weekly-status" class="status" aria-live="polite"></p>
+            <ul id="weekly-results"></ul>
+        </section>
+
+        <section class="card wide" aria-labelledby="history-title">
+            <h2 id="history-title">Check-in history</h2>
+            <p id="history-status" class="status" aria-live="polite"></p>
+            <ul id="check-in-history"></ul>
+        </section>
+    </main>
 
     <script>
+        const aiSummaryButton = document.getElementById("generate-ai-summary");
+        const aiSummaryResult = document.getElementById("ai-summary-result");
+        let reportRevision = 0;
+
+        async function requestAiSummary() {
+            const revision = reportRevision;
+            aiSummaryButton.disabled = true;
+            aiSummaryResult.textContent = "Generating summary…";
+
+            try {
+                const response = await fetch("/api/reports/weekly/ai-summary", {
+                    method: "POST"
+                });
+
+                if (!response.ok) {
+                    throw new Error("AI summary request failed");
+                }
+
+                const result = await response.json();
+                if (revision === reportRevision) {
+                    aiSummaryResult.textContent = result.summary;
+                }
+            } catch {
+                if (revision === reportRevision) {
+                    aiSummaryResult.textContent =
+                        "AI summary is unavailable. The weekly report is still available below.";
+                }
+            } finally {
+                aiSummaryButton.disabled = false;
+            }
+        }
+
+        aiSummaryButton.addEventListener("click", requestAiSummary);
+
+        function showTrackingTip(report) {
+            const measurements = [
+                ["Steps", "Average daily steps"],
+                ["Sleep", "Average sleep"],
+                ["Water", "Average daily water"],
+                ["Weight", "Average weight"],
+                ["Resting heart rate", "Average resting heart rate"]
+            ];
+
+            const coverage = measurements.map(([name, label]) => {
+                const finding = report.findings.find(
+                    item => item.summary.startsWith(`${label} —`)
+                );
+
+                const days = finding?.evidence.find(
+                    item => item.period === "This week"
+                )?.dates.length ?? 0;
+
+                return { name, days };
+            });
+
+            document.getElementById("tracking-coverage").textContent = coverage
+                .map(({ name, days }) => `${name}: ${days} ${days === 1 ? "day" : "days"}`)
+                .join(" · ");
+
+            const tip = document.getElementById("tracking-tip");
+            const missing = coverage.filter(item => item.days === 0);
+            const singleDay = coverage.find(item => item.days === 1);
+
+            if (missing.length === coverage.length) {
+                tip.textContent = "No check-ins yet this week. Start by logging one measurement.";
+            } else if (singleDay) {
+                tip.textContent =
+                    `You logged ${singleDay.name.toLowerCase()} on one day this week. ` +
+                    "Another entry would give you more to compare.";
+            } else if (missing.length > 0) {
+                tip.textContent =
+                    `No ${missing[0].name.toLowerCase()} records this week. ` +
+                    "Add a measurement if you want to track that trend.";
+            } else {
+                tip.textContent = "You have records for all five measurements this week.";
+            }
+        }
+
         const mlPerFluidOunce = 29.5735295625;
         const form = document.getElementById("check-in-form");
         const fields = form.elements;
         const logButton = document.getElementById("log-check-in");
+        let demoMode = true;
         const saveButton = document.getElementById("save-check-in");
         const cancelButton = document.getElementById("cancel-check-in");
         const saveStatus = document.getElementById("save-status");
@@ -311,7 +585,9 @@
                     editButton.setAttribute("aria-label", `Edit check-in for ${record.date}`);
                     editButton.addEventListener("click", () => openForm(record));
 
-                    item.append(" ", editButton);
+                    if (!demoMode) {
+                        item.append(" ", editButton);
+                    }
                     historyList.append(item);
                 }
             } catch {
@@ -370,6 +646,8 @@
                 const record = await response.json();
                 closeForm();
                 saveStatus.textContent = `Check-in saved for ${record.date}.`;
+                reportRevision++;
+                aiSummaryResult.textContent = "";
                 await Promise.all([loadHistory(), loadWeeklyReport()]);
             } catch {
                 saveStatus.textContent = "Could not save your check-in.";
@@ -391,6 +669,7 @@
                 }
 
                 const report = await response.json();
+                showTrackingTip(report);
                 status.textContent = `This week: ${report.start} to ${report.end} · Last week: ${report.previousStart} to ${report.previousEnd}`;
                 results.replaceChildren();
 
@@ -415,8 +694,23 @@
             }
         }
 
-        loadHistory();
-        loadWeeklyReport();
+        async function initializeDashboard() {
+            try {
+                const response = await fetch("/api/config");
+                if (response.ok) {
+                    const config = await response.json();
+                    demoMode = config.demoMode !== false;
+                }
+            } catch {
+                // Keep editing controls hidden if the configuration cannot be read.
+            }
+
+            logButton.hidden = demoMode;
+            await Promise.all([loadHistory(), loadWeeklyReport()]);
+        }
+
+        initializeDashboard();
     </script>
 </body>
+
 </html>
