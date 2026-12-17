@@ -1,6 +1,6 @@
 # BeWell — Personal Health Tracker
 
-BeWell is a web app for tracking daily health metrics, visualizing trends, and comparing results week to week.
+BeWell is a web app that tracks daily health metrics, visualizes trends, and uses AI to summarize what changed from week to week.
 
 **[Try BeWell](https://bewell-2618324845b6.herokuapp.com/)**
 
