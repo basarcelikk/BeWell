@@ -18,4 +18,11 @@ The live demo comes with sample data. Add your own check-in, see how it changes 
 
 ## Tech stack
 
-Java 21, Spring Boot, PostgreSQL, HTML, CSS, and JavaScript.
+Java 21, Spring Boot, PostgreSQL, HTML, CSS, and JavaScript. 
+
+## Project structure
+
+- [Backend](src/main/java/io/github/basarcelikk/bewell) — Spring Boot API, weekly report calculations, and Gemini integration
+- [Frontend](src/main/resources/static) — Dashboard, charts, and check-in form
+- [Database schema](src/main/resources/schema.sql) — PostgreSQL tables for check-ins and AI usage
+- [Screenshots](docs) — Dashboard preview
